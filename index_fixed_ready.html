@@ -1,0 +1,3273 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Smart OCR Converter</title>
+
+<style>
+
+:root{
+  --primary:#2563eb;
+  --primary-dark:#1d4ed8;
+  --success:#16a34a;
+  --danger:#dc2626;
+  --bg:#f1f5f9;
+  --card:#ffffff;
+  --text:#0f172a;
+  --muted:#64748b;
+  --border:#dbe3ee;
+}
+
+*{
+  box-sizing:border-box;
+}
+
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:
+    Arial,
+    "Noto Sans Thai",
+    "Noto Sans SC",
+    sans-serif;
+}
+
+.container{
+  width:min(1200px,94%);
+  margin:30px auto;
+}
+
+header{
+  text-align:center;
+  margin-bottom:25px;
+}
+
+header h1{
+  margin:0;
+  font-size:32px;
+}
+
+header p{
+  color:var(--muted);
+}
+
+/* ================= CARD ================= */
+
+.card{
+  background:var(--card);
+  border-radius:18px;
+  padding:24px;
+  margin-bottom:20px;
+  box-shadow:
+    0 8px 30px rgba(15,23,42,.08);
+}
+
+/* ================= DROPZONE ================= */
+
+.dropzone{
+  border:2px dashed var(--primary);
+  border-radius:16px;
+  padding:50px 20px;
+  text-align:center;
+  cursor:pointer;
+  background:#eff6ff;
+  transition:.2s;
+  user-select:none;
+}
+
+.dropzone:hover,
+.dropzone.drag{
+  background:#dbeafe;
+  border-color:var(--primary-dark);
+}
+
+.drop-icon{
+  font-size:55px;
+}
+
+.dropzone h2{
+  margin:10px 0;
+}
+
+.dropzone p{
+  color:var(--muted);
+}
+
+/*
+  สำคัญ:
+  input อยู่ "นอก" dropzone
+  เพื่อป้องกัน click event วนซ้ำ
+*/
+
+#fileInput{
+  display:none;
+}
+
+/* ================= FILE LIST ================= */
+
+.file-list{
+  margin-top:15px;
+}
+
+.file{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+
+  padding:12px;
+
+  background:#f8fafc;
+
+  border:1px solid var(--border);
+
+  border-radius:10px;
+
+  margin-bottom:8px;
+}
+
+.file-info{
+  min-width:0;
+}
+
+.file-name{
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+.file-size{
+  color:var(--muted);
+  font-size:13px;
+  margin-top:3px;
+}
+
+.remove{
+  color:white;
+  background:var(--danger);
+
+  border:0;
+
+  border-radius:7px;
+
+  padding:7px 10px;
+
+  cursor:pointer;
+
+  flex-shrink:0;
+}
+
+/* ================= SETTINGS ================= */
+
+.settings{
+  display:grid;
+
+  grid-template-columns:
+    repeat(auto-fit,minmax(220px,1fr));
+
+  gap:15px;
+
+  margin-top:20px;
+}
+
+.setting{
+  background:#f8fafc;
+
+  padding:15px;
+
+  border-radius:12px;
+}
+
+.setting label{
+  display:block;
+
+  font-weight:bold;
+
+  margin-bottom:8px;
+}
+
+select{
+  width:100%;
+
+  padding:11px;
+
+  border-radius:8px;
+
+  border:1px solid var(--border);
+
+  background:white;
+}
+
+.check{
+  display:flex;
+
+  gap:8px;
+
+  align-items:center;
+
+  margin-top:10px;
+}
+
+/* ================= BUTTONS ================= */
+
+.actions{
+  display:grid;
+
+  grid-template-columns:
+    repeat(auto-fit,minmax(200px,1fr));
+
+  gap:12px;
+
+  margin-top:20px;
+}
+
+button.main{
+  border:0;
+
+  padding:14px;
+
+  border-radius:10px;
+
+  color:white;
+
+  font-size:16px;
+
+  font-weight:bold;
+
+  cursor:pointer;
+}
+
+.primary{
+  background:var(--primary);
+}
+
+.primary:hover{
+  background:var(--primary-dark);
+}
+
+.success{
+  background:var(--success);
+}
+
+button:disabled{
+  background:#94a3b8;
+
+  cursor:not-allowed;
+}
+
+/* ================= PROGRESS ================= */
+
+.progress-wrap{
+  margin-top:15px;
+}
+
+.progress{
+  height:14px;
+
+  background:#e2e8f0;
+
+  border-radius:20px;
+
+  overflow:hidden;
+}
+
+.progress-bar{
+  width:0%;
+
+  height:100%;
+
+  background:
+    linear-gradient(
+      90deg,
+      #2563eb,
+      #06b6d4
+    );
+
+  transition:.2s;
+}
+
+.progress-text{
+  text-align:right;
+
+  font-size:13px;
+
+  color:var(--muted);
+
+  margin-top:5px;
+}
+
+/* ================= STATUS ================= */
+
+.status{
+  background:#0f172a;
+
+  color:#dbeafe;
+
+  border-radius:10px;
+
+  padding:15px;
+
+  min-height:100px;
+
+  white-space:pre-wrap;
+
+  font-family:monospace;
+
+  margin-top:15px;
+}
+
+/* ================= PREVIEW ================= */
+
+.preview{
+  max-height:500px;
+
+  overflow:auto;
+
+  border:1px solid var(--border);
+
+  border-radius:10px;
+
+  padding:20px;
+
+  background:white;
+
+  white-space:pre-wrap;
+
+  line-height:1.8;
+}
+
+/* ================= INFO ================= */
+
+.info{
+  padding:14px;
+
+  background:#eff6ff;
+
+  border-left:4px solid var(--primary);
+
+  border-radius:8px;
+
+  margin-top:15px;
+
+  color:#1e3a8a;
+}
+
+.warning{
+  padding:14px;
+
+  background:#fff7ed;
+
+  border-left:4px solid #f97316;
+
+  border-radius:8px;
+
+  margin-top:15px;
+
+  color:#9a3412;
+}
+
+footer{
+  text-align:center;
+
+  color:var(--muted);
+
+  padding:20px;
+
+  font-size:13px;
+}
+
+/* ================= MOBILE ================= */
+
+@media(max-width:600px){
+
+  header h1{
+    font-size:24px;
+  }
+
+  .card{
+    padding:16px;
+  }
+
+  .dropzone{
+    padding:35px 15px;
+  }
+
+}
+
+</style>
+
+<!-- OCR -->
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+<!-- DOCX -->
+<script src="https://cdn.jsdelivr.net/npm/docx@9.5.1/build/index.umd.js"></script>
+
+<!-- PDF.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+
+<h1>
+📄 Smart OCR Converter
+</h1>
+
+<p>
+PDF / JPEG / PNG → Microsoft Word DOCX
+</p>
+
+</header>
+
+
+<!-- =====================================================
+     FILE INPUT
+===================================================== -->
+
+<div class="card">
+
+<!--
+  input อยู่นอก dropzone
+  เพื่อป้องกัน click event ซ้ำ
+-->
+
+<input
+  id="fileInput"
+  type="file"
+  multiple
+  accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+>
+
+
+<div
+  id="dropzone"
+  class="dropzone"
+>
+
+<div class="drop-icon">
+📁
+</div>
+
+<h2>
+ลากไฟล์มาวางที่นี่
+</h2>
+
+<p>
+หรือคลิกเพื่อเลือกไฟล์
+</p>
+
+<p>
+รองรับ PDF, JPG, JPEG และ PNG
+</p>
+
+</div>
+
+
+<div
+  id="fileList"
+  class="file-list"
+></div>
+
+
+<!-- =====================================================
+     SETTINGS
+===================================================== -->
+
+<div class="settings">
+
+<div class="setting">
+
+<label>
+ภาษา OCR
+</label>
+
+<select id="language">
+
+<option value="tha+eng+chi_sim">
+ไทย + English + 中文
+</option>
+
+<option value="tha+eng">
+ไทย + English
+</option>
+
+<option value="eng">
+English
+</option>
+
+<option value="tha">
+ภาษาไทย
+</option>
+
+<option value="chi_sim">
+中文简体
+</option>
+
+<option value="chi_tra">
+繁體中文
+</option>
+
+</select>
+
+</div>
+
+
+<div class="setting">
+
+<label>
+ความละเอียด OCR
+</label>
+
+<select id="scale">
+
+<option value="2">
+สูง
+</option>
+
+<option value="2.5">
+สูงมาก
+</option>
+
+<option value="1.5">
+ปานกลาง
+</option>
+
+<option value="1">
+เร็ว
+</option>
+
+</select>
+
+</div>
+
+
+<div class="setting">
+
+<label>
+ขนาดตัวอักษร Word
+</label>
+
+<select id="fontSize">
+
+<option value="11">
+11 pt
+</option>
+
+<option
+  value="12"
+  selected
+>
+12 pt
+</option>
+
+<option value="14">
+14 pt
+</option>
+
+</select>
+
+</div>
+
+
+<div class="setting">
+
+<label>
+ฟอนต์
+</label>
+
+<select id="font">
+
+<option value="Arial">
+Arial
+</option>
+
+<option value="Tahoma">
+Tahoma
+</option>
+
+<option value="Calibri">
+Calibri
+</option>
+
+<option value="Noto Sans Thai">
+Noto Sans Thai
+</option>
+
+</select>
+
+</div>
+
+</div>
+
+
+<!-- =====================================================
+     OPTIONS
+===================================================== -->
+
+<div class="settings">
+
+<div class="setting">
+
+<label>
+☑ การจัดย่อหน้า
+</label>
+
+<div class="check">
+
+<input
+  id="paragraphMode"
+  type="checkbox"
+  checked
+>
+
+<span>
+ตรวจจับย่อหน้าอัตโนมัติ
+</span>
+
+</div>
+
+</div>
+
+
+<div class="setting">
+
+<label>
+☑ ตรวจจับตาราง
+</label>
+
+<div class="check">
+
+<input
+  id="tableMode"
+  type="checkbox"
+  checked
+>
+
+<span>
+สร้างตาราง Word อัตโนมัติ
+</span>
+
+</div>
+
+</div>
+
+
+<div class="setting">
+
+<label>
+☑ รักษาลำดับข้อความ
+</label>
+
+<div class="check">
+
+<input
+  id="readingOrder"
+  type="checkbox"
+  checked
+>
+
+<span>
+บน → ล่าง / ซ้าย → ขวา
+</span>
+
+</div>
+
+</div>
+
+</div>
+
+
+<!-- =====================================================
+     BUTTONS
+===================================================== -->
+
+<div class="actions">
+
+<button
+  id="convertBtn"
+  class="main primary"
+  disabled
+>
+🚀 เริ่มแปลงเอกสาร
+</button>
+
+
+<button
+  id="downloadBtn"
+  class="main success"
+  disabled
+>
+⬇️ ดาวน์โหลด DOCX
+</button>
+
+</div>
+
+</div>
+
+
+<!-- =====================================================
+     STATUS
+===================================================== -->
+
+<div class="card">
+
+<h3>
+สถานะ
+</h3>
+
+<div class="progress-wrap">
+
+<div class="progress">
+
+<div
+  id="progressBar"
+  class="progress-bar"
+></div>
+
+</div>
+
+
+<div
+  id="progressText"
+  class="progress-text"
+>
+0%
+</div>
+
+</div>
+
+
+<div
+  id="status"
+  class="status"
+>
+พร้อมใช้งาน
+</div>
+
+</div>
+
+
+<!-- =====================================================
+     PREVIEW
+===================================================== -->
+
+<div class="card">
+
+<h3>
+👁️ ตัวอย่างข้อความ
+</h3>
+
+<div
+  id="preview"
+  class="preview"
+>
+ยังไม่มีข้อมูล
+</div>
+
+</div>
+
+
+<!-- =====================================================
+     INFO
+===================================================== -->
+
+<div class="card">
+
+<div class="info">
+
+<strong>
+การประมวลผล:
+</strong>
+
+ไฟล์จะถูกอ่านในเบราว์เซอร์
+โดยใช้ OCR
+และสร้าง DOCX ในเครื่องของผู้ใช้
+
+</div>
+
+
+<div class="warning">
+
+<strong>
+หมายเหตุ:
+</strong>
+
+OCR ไม่สามารถรับประกันความถูกต้อง 100%
+ในทุกเอกสาร โดยเฉพาะภาพที่เบลอ
+ฟอนต์แปลก ตารางซ้อน
+ตารางไม่มีเส้น
+หรือเอกสารหลายคอลัมน์
+
+</div>
+
+</div>
+
+
+<footer>
+
+Smart OCR Converter Version 3
+
+</footer>
+
+</div>
+
+
+<script>
+
+/* =====================================================
+   PDF.JS
+===================================================== */
+
+if (typeof pdfjsLib === "undefined") {
+  throw new Error("ไม่สามารถโหลด PDF.js ได้ กรุณารีเฟรชหน้าเว็บ");
+}
+
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+
+/* =====================================================
+   STATE
+===================================================== */
+
+let files = [];
+
+let pages = [];
+
+let outputBlob = null;
+
+let ocrWorker = null;
+
+
+/* =====================================================
+   DOM
+===================================================== */
+
+const fileInput =
+document.getElementById("fileInput");
+
+const dropzone =
+document.getElementById("dropzone");
+
+const fileList =
+document.getElementById("fileList");
+
+const convertBtn =
+document.getElementById("convertBtn");
+
+const downloadBtn =
+document.getElementById("downloadBtn");
+
+const progressBar =
+document.getElementById("progressBar");
+
+const progressText =
+document.getElementById("progressText");
+
+const statusBox =
+document.getElementById("status");
+
+const preview =
+document.getElementById("preview");
+
+
+/* =====================================================
+   CLICK SELECT FILE
+===================================================== */
+
+dropzone.addEventListener(
+"click",
+function(){
+
+fileInput.click();
+
+}
+);
+
+
+/* =====================================================
+   FILE INPUT
+===================================================== */
+
+fileInput.addEventListener(
+"change",
+function(e){
+
+const selectedFiles =
+Array.from(
+e.target.files || []
+)
+.filter(isSupportedFile);
+
+
+if(selectedFiles.length){
+
+addFiles(selectedFiles);
+
+setStatus(
+`เลือกไฟล์สำเร็จ ✓ ${selectedFiles.length} ไฟล์`
+);
+
+}
+
+
+/*
+  ทำให้เลือกไฟล์เดิมซ้ำได้
+*/
+
+e.target.value = "";
+
+}
+);
+
+
+/* =====================================================
+   DRAG ENTER
+===================================================== */
+
+dropzone.addEventListener(
+"dragenter",
+function(e){
+
+e.preventDefault();
+
+e.stopPropagation();
+
+dropzone.classList.add("drag");
+
+}
+);
+
+
+/* =====================================================
+   DRAG OVER
+===================================================== */
+
+dropzone.addEventListener(
+"dragover",
+function(e){
+
+e.preventDefault();
+
+e.stopPropagation();
+
+if(e.dataTransfer){
+
+e.dataTransfer.dropEffect =
+"copy";
+
+}
+
+dropzone.classList.add("drag");
+
+}
+);
+
+
+/* =====================================================
+   DRAG LEAVE
+===================================================== */
+
+dropzone.addEventListener(
+"dragleave",
+function(e){
+
+e.preventDefault();
+
+e.stopPropagation();
+
+dropzone.classList.remove("drag");
+
+}
+);
+
+
+/* =====================================================
+   DROP
+===================================================== */
+
+dropzone.addEventListener(
+"drop",
+function(e){
+
+e.preventDefault();
+
+e.stopPropagation();
+
+dropzone.classList.remove("drag");
+
+
+const droppedFiles =
+Array.from(
+e.dataTransfer?.files || []
+)
+.filter(isSupportedFile);
+
+
+if(!droppedFiles.length){
+
+setStatus(
+"ไม่พบไฟล์ที่รองรับ\n" +
+"กรุณาใช้ PDF, JPG, JPEG หรือ PNG"
+);
+
+return;
+
+}
+
+
+addFiles(droppedFiles);
+
+
+setStatus(
+`รับไฟล์แล้ว ✓ ${droppedFiles.length} ไฟล์`
+);
+
+}
+);
+
+
+/* =====================================================
+   PREVENT BROWSER OPEN FILE
+===================================================== */
+
+document.addEventListener(
+"dragover",
+function(e){
+
+e.preventDefault();
+
+}
+);
+
+
+document.addEventListener(
+"drop",
+function(e){
+
+if(
+!dropzone.contains(e.target)
+){
+
+e.preventDefault();
+
+}
+
+}
+);
+
+
+/* =====================================================
+   PASTE FILE
+===================================================== */
+
+document.addEventListener(
+"paste",
+function(e){
+
+const pastedFiles =
+Array.from(
+e.clipboardData?.files || []
+)
+.filter(isSupportedFile);
+
+
+if(!pastedFiles.length){
+
+return;
+
+}
+
+
+e.preventDefault();
+
+
+addFiles(pastedFiles);
+
+
+setStatus(
+`วางไฟล์สำเร็จ ✓ ${pastedFiles.length} ไฟล์`
+);
+
+}
+);
+
+
+/* =====================================================
+   CHECK FILE
+===================================================== */
+
+function isSupportedFile(file){
+
+if(!file){
+
+return false;
+
+}
+
+
+const allowedTypes = [
+
+"application/pdf",
+
+"image/jpeg",
+
+"image/png"
+
+];
+
+
+const allowedExtensions = [
+
+".pdf",
+
+".jpg",
+
+".jpeg",
+
+".png"
+
+];
+
+
+const name =
+String(
+file.name || ""
+)
+.toLowerCase();
+
+
+return (
+
+allowedTypes.includes(file.type)
+
+||
+
+allowedExtensions.some(
+ext =>
+name.endsWith(ext)
+)
+
+);
+
+}
+
+
+/* =====================================================
+   ADD FILES
+===================================================== */
+
+function addFiles(newFiles){
+
+const validFiles =
+Array.from(newFiles || [])
+.filter(isSupportedFile);
+
+
+if(!validFiles.length){
+
+return;
+
+}
+
+
+/*
+  ป้องกันไฟล์ซ้ำ
+*/
+
+const existing =
+new Set(
+
+files.map(
+file =>
+`${file.name}|${file.size}|${file.lastModified}`
+)
+
+);
+
+
+for(
+const file of validFiles
+){
+
+const key =
+`${file.name}|${file.size}|${file.lastModified}`;
+
+
+if(
+!existing.has(key)
+){
+
+files.push(file);
+
+existing.add(key);
+
+}
+
+}
+
+
+renderFiles();
+
+}
+
+
+/* =====================================================
+   RENDER FILES
+===================================================== */
+
+function renderFiles(){
+
+fileList.innerHTML = "";
+
+
+files.forEach(
+function(file,index){
+
+const div =
+document.createElement("div");
+
+div.className =
+"file";
+
+
+const info =
+document.createElement("div");
+
+info.className =
+"file-info";
+
+
+const name =
+document.createElement("div");
+
+name.className =
+"file-name";
+
+name.textContent =
+"📄 " + file.name;
+
+
+const size =
+document.createElement("div");
+
+size.className =
+"file-size";
+
+size.textContent =
+formatBytes(file.size);
+
+
+info.appendChild(name);
+
+info.appendChild(size);
+
+
+const remove =
+document.createElement("button");
+
+remove.className =
+"remove";
+
+remove.type =
+"button";
+
+remove.textContent =
+"ลบ";
+
+
+remove.addEventListener(
+"click",
+function(){
+
+files.splice(index,1);
+
+renderFiles();
+
+}
+);
+
+
+div.appendChild(info);
+
+div.appendChild(remove);
+
+
+fileList.appendChild(div);
+
+}
+);
+
+
+convertBtn.disabled =
+files.length === 0;
+
+}
+
+
+/* =====================================================
+   START CONVERSION
+===================================================== */
+
+convertBtn.addEventListener(
+"click",
+startConversion
+);
+
+
+async function startConversion(){
+
+if(!files.length){
+
+return;
+
+}
+
+
+convertBtn.disabled =
+true;
+
+downloadBtn.disabled =
+true;
+
+pages = [];
+
+outputBlob = null;
+
+
+try{
+
+setProgress(0);
+
+setStatus(
+"กำลังเตรียม OCR..."
+);
+
+
+await initializeOCR();
+
+
+let totalPages = 0;
+
+let completedPages = 0;
+
+
+/*
+  นับจำนวนหน้าทั้งหมดก่อน
+*/
+
+for(
+const file of files
+){
+
+if(
+isPDF(file)
+){
+
+const pdf =
+await loadPDF(file);
+
+totalPages +=
+pdf.numPages;
+
+}else{
+
+totalPages++;
+
+}
+
+}
+
+
+/*
+  ประมวลผล
+*/
+
+for(
+const file of files
+){
+
+if(
+isPDF(file)
+){
+
+const before =
+pages.length;
+
+
+await processPDF(
+file,
+completedPages,
+totalPages
+);
+
+
+completedPages +=
+pages.length - before;
+
+}else{
+
+await processImage(
+file,
+completedPages,
+totalPages
+);
+
+
+completedPages++;
+
+}
+
+}
+
+
+/*
+  Preview
+*/
+
+renderPreview();
+
+
+/*
+  DOCX
+*/
+
+setStatus(
+"กำลังสร้างไฟล์ Microsoft Word..."
+);
+
+
+outputBlob =
+await buildDOCX();
+
+
+setProgress(100);
+
+
+setStatus(
+"เสร็จสิ้น ✓\n" +
+"ตรวจสอบตัวอย่างแล้วกดดาวน์โหลด DOCX ได้"
+);
+
+
+downloadBtn.disabled =
+false;
+
+
+}catch(error){
+
+console.error(error);
+
+
+setStatus(
+"เกิดข้อผิดพลาด:\n" +
+(
+error?.message ||
+String(error)
+)
+);
+
+
+}finally{
+
+convertBtn.disabled =
+files.length === 0;
+
+}
+
+}
+
+
+/* =====================================================
+   OCR INITIALIZE
+===================================================== */
+
+async function initializeOCR(){
+
+if(ocrWorker){
+
+try{
+
+await ocrWorker.terminate();
+
+}catch(error){
+
+console.warn(error);
+
+}
+
+ocrWorker =
+null;
+
+}
+
+
+const lang =
+document.getElementById(
+"language"
+).value;
+
+
+setStatus(
+"กำลังโหลด OCR...\n" +
+"ครั้งแรกอาจใช้เวลาสักครู่"
+);
+
+
+ocrWorker =
+await Tesseract.createWorker(
+
+lang,
+
+1,
+
+{
+
+workerPath:
+"https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/worker.min.js",
+
+corePath:
+"https://cdn.jsdelivr.net/npm/tesseract.js-core@5",
+
+langPath:
+"https://tessdata.projectnaptha.com/4.0.0",
+
+logger:
+function(message){
+
+if(
+message.status ===
+"loading language model"
+){
+
+const p =
+Math.round(
+(message.progress || 0) * 100
+);
+
+setStatus(
+`กำลังโหลดภาษา OCR... ${p}%`
+);
+
+}
+
+
+if(
+message.status ===
+"recognizing text"
+){
+
+const p =
+Math.round(
+(message.progress || 0) * 100
+);
+
+setStatus(
+`OCR กำลังอ่านตัวอักษร... ${p}%`
+);
+
+}
+
+}
+
+}
+
+);
+
+
+await ocrWorker.setParameters({
+
+preserve_interword_spaces:
+"1",
+
+tessedit_pageseg_mode:
+"3"
+
+});
+
+}
+
+
+/* =====================================================
+   PDF
+===================================================== */
+
+function isPDF(file){
+
+return (
+
+file.type ===
+"application/pdf"
+
+||
+
+String(file.name)
+.toLowerCase()
+.endsWith(".pdf")
+
+);
+
+}
+
+
+async function loadPDF(file){
+
+const buffer =
+await file.arrayBuffer();
+
+
+return await
+pdfjsLib
+.getDocument({
+data:buffer
+})
+.promise;
+
+}
+
+
+/* =====================================================
+   PROCESS PDF
+===================================================== */
+
+async function processPDF(
+file,
+completed,
+total
+){
+
+const pdf =
+await loadPDF(file);
+
+
+for(
+let pageNumber = 1;
+pageNumber <= pdf.numPages;
+pageNumber++
+){
+
+const page =
+await pdf.getPage(
+pageNumber
+);
+
+
+const scale =
+Number(
+document.getElementById(
+"scale"
+).value
+);
+
+
+const viewport =
+page.getViewport({
+scale
+});
+
+
+const canvas =
+document.createElement(
+"canvas"
+);
+
+
+canvas.width =
+Math.ceil(
+viewport.width
+);
+
+
+canvas.height =
+Math.ceil(
+viewport.height
+);
+
+
+const ctx =
+canvas.getContext(
+"2d",
+{
+willReadFrequently:true
+}
+);
+
+
+await page.render({
+
+canvasContext:
+ctx,
+
+viewport:
+viewport
+
+}).promise;
+
+
+setStatus(
+
+`PDF: ${file.name}\n` +
+
+`หน้า ${pageNumber}/${pdf.numPages}`
+
+);
+
+
+const result =
+await recognizeCanvas(
+canvas
+);
+
+
+pages.push(
+
+analyzePage(
+
+result.data,
+
+pageNumber,
+
+file.name
+
+)
+
+);
+
+
+const progress =
+(
+completed +
+pageNumber / pdf.numPages
+)
+/
+total
+*
+100;
+
+
+setProgress(
+Math.round(progress)
+);
+
+}
+
+}
+
+
+/* =====================================================
+   PROCESS IMAGE
+===================================================== */
+
+async function processImage(
+file,
+completed,
+total
+){
+
+const image =
+await loadImage(file);
+
+
+const scale =
+Number(
+document.getElementById(
+"scale"
+).value
+);
+
+
+const canvas =
+document.createElement(
+"canvas"
+);
+
+
+canvas.width =
+Math.ceil(
+image.naturalWidth *
+scale
+);
+
+
+canvas.height =
+Math.ceil(
+image.naturalHeight *
+scale
+);
+
+
+const ctx =
+canvas.getContext(
+"2d",
+{
+willReadFrequently:true
+}
+);
+
+
+ctx.imageSmoothingEnabled =
+true;
+
+
+ctx.drawImage(
+
+image,
+
+0,
+
+0,
+
+canvas.width,
+
+canvas.height
+
+);
+
+
+setStatus(
+`รูปภาพ: ${file.name}`
+);
+
+
+const result =
+await recognizeCanvas(
+canvas
+);
+
+
+pages.push(
+
+analyzePage(
+
+result.data,
+
+1,
+
+file.name
+
+)
+
+);
+
+
+setProgress(
+
+Math.round(
+
+(
+completed + 1
+)
+/
+total
+*
+100
+
+)
+
+);
+
+}
+
+
+/* =====================================================
+   OCR
+===================================================== */
+
+async function recognizeCanvas(canvas){
+
+return await
+ocrWorker.recognize(
+canvas,
+{
+rotateAuto:true
+}
+);
+
+}
+
+
+/* =====================================================
+   ANALYZE PAGE
+===================================================== */
+
+function analyzePage(
+data,
+pageNumber,
+fileName
+){
+
+const words =
+(data.words || [])
+.filter(
+word =>
+word.text &&
+word.text.trim()
+);
+
+
+const lines =
+buildLines(words);
+
+
+const paragraphs =
+buildParagraphs(lines);
+
+
+const tables =
+detectTables(lines);
+
+
+return {
+
+fileName:
+
+fileName,
+
+pageNumber:
+
+pageNumber,
+
+text:
+
+data.text || "",
+
+words:
+
+words,
+
+lines:
+
+lines,
+
+paragraphs:
+
+paragraphs,
+
+tables:
+
+tables
+
+};
+
+}
+
+
+/* =====================================================
+   BUILD LINES
+===================================================== */
+
+function buildLines(words){
+
+if(!words.length){
+
+return [];
+
+}
+
+
+const sorted =
+[...words]
+.sort(
+function(a,b){
+
+const ay =
+(
+a.bbox.y0 +
+a.bbox.y1
+) / 2;
+
+
+const by =
+(
+b.bbox.y0 +
+b.bbox.y1
+) / 2;
+
+
+if(
+Math.abs(ay-by) < 12
+){
+
+return (
+a.bbox.x0 -
+b.bbox.x0
+);
+
+}
+
+
+return ay-by;
+
+}
+);
+
+
+const lines = [];
+
+
+for(
+const word of sorted
+){
+
+const centerY =
+(
+word.bbox.y0 +
+word.bbox.y1
+) / 2;
+
+
+const height =
+word.bbox.y1 -
+word.bbox.y0;
+
+
+let line =
+lines.find(
+function(l){
+
+return (
+
+Math.abs(
+l.centerY -
+centerY
+)
+
+<
+
+Math.max(
+10,
+height * .65
+)
+
+);
+
+}
+);
+
+
+if(!line){
+
+line = {
+
+centerY:
+centerY,
+
+words:[]
+
+};
+
+
+lines.push(line);
+
+}
+
+
+line.words.push(word);
+
+}
+
+
+lines.sort(
+(a,b) =>
+a.centerY -
+b.centerY
+);
+
+
+return lines.map(
+function(line){
+
+line.words.sort(
+(a,b) =>
+a.bbox.x0 -
+b.bbox.x0
+);
+
+
+const first =
+line.words[0];
+
+
+const last =
+line.words[
+line.words.length - 1
+];
+
+
+return {
+
+words:
+line.words,
+
+text:
+joinOCRWords(
+line.words
+),
+
+x:
+first.bbox.x0,
+
+y:
+Math.min(
+...line.words.map(
+w => w.bbox.y0
+)
+),
+
+x2:
+last.bbox.x1,
+
+y2:
+Math.max(
+...line.words.map(
+w => w.bbox.y1
+)
+)
+
+};
+
+}
+);
+
+}
+
+
+/* =====================================================
+   JOIN OCR WORDS
+===================================================== */
+
+function joinOCRWords(words){
+
+if(!words.length){
+
+return "";
+
+}
+
+
+let output =
+words[0].text;
+
+
+for(
+let i=1;
+i<words.length;
+i++
+){
+
+const previous =
+words[i-1];
+
+
+const current =
+words[i];
+
+
+const gap =
+current.bbox.x0 -
+previous.bbox.x1;
+
+
+const thai =
+/[\u0E00-\u0E7F]/
+.test(
+previous.text +
+current.text
+);
+
+
+if(thai){
+
+if(gap > 15){
+
+output +=
+" " +
+current.text;
+
+}else{
+
+output +=
+current.text;
+
+}
+
+}else{
+
+output +=
+
+gap > 2
+
+?
+
+" " +
+current.text
+
+:
+
+current.text;
+
+}
+
+}
+
+
+return normalizeUnicode(
+output
+);
+
+}
+
+
+/* =====================================================
+   PARAGRAPH
+===================================================== */
+
+function buildParagraphs(lines){
+
+if(!lines.length){
+
+return [];
+
+}
+
+
+const paragraphs = [];
+
+
+let current = [
+lines[0]
+];
+
+
+const enabled =
+document.getElementById(
+"paragraphMode"
+).checked;
+
+
+for(
+let i=1;
+i<lines.length;
+i++
+){
+
+const previous =
+lines[i-1];
+
+
+const line =
+lines[i];
+
+
+const gap =
+line.y -
+previous.y;
+
+
+const previousHeight =
+previous.y2 -
+previous.y;
+
+
+const threshold =
+Math.max(
+18,
+previousHeight * 1.7
+);
+
+
+if(
+enabled &&
+gap > threshold
+){
+
+paragraphs.push(
+current
+);
+
+
+current = [
+line
+];
+
+}else{
+
+current.push(
+line
+);
+
+}
+
+}
+
+
+if(current.length){
+
+paragraphs.push(
+current
+);
+
+}
+
+
+return paragraphs.map(
+function(group){
+
+return {
+
+lines:
+group,
+
+text:
+group
+.map(
+line =>
+line.text
+)
+.join(" ")
+
+};
+
+}
+);
+
+}
+
+
+/* =====================================================
+   TABLE DETECTION
+===================================================== */
+
+function detectTables(lines){
+
+const enabled =
+document.getElementById(
+"tableMode"
+).checked;
+
+
+if(!enabled){
+
+return [];
+
+}
+
+
+if(lines.length < 2){
+
+return [];
+
+}
+
+
+const candidates = [];
+
+
+for(
+const line of lines
+){
+
+if(
+line.words.length < 2
+){
+
+continue;
+
+}
+
+
+const gaps = [];
+
+
+for(
+let i=1;
+i<line.words.length;
+i++
+){
+
+const gap =
+line.words[i].bbox.x0 -
+line.words[i-1].bbox.x1;
+
+
+if(gap > 25){
+
+gaps.push({
+
+x:
+line.words[i].bbox.x0,
+
+gap:
+gap
+
+});
+
+}
+
+}
+
+
+if(gaps.length){
+
+candidates.push({
+
+line:
+line,
+
+gaps:
+gaps
+
+});
+
+}
+
+}
+
+
+if(
+candidates.length < 2
+){
+
+return [];
+
+}
+
+
+const anchors = [];
+
+
+for(
+const candidate of candidates
+){
+
+for(
+const gap of candidate.gaps
+){
+
+const exists =
+anchors.some(
+x =>
+Math.abs(
+x - gap.x
+) < 25
+);
+
+
+if(!exists){
+
+anchors.push(
+gap.x
+);
+
+}
+
+}
+
+}
+
+
+anchors.sort(
+(a,b) =>
+a-b
+);
+
+
+if(
+anchors.length < 1
+){
+
+return [];
+
+}
+
+
+const rows = [];
+
+
+for(
+const line of lines
+){
+
+if(
+line.words.length < 2
+){
+
+continue;
+
+}
+
+
+const cells = [];
+
+
+let current = [];
+
+
+for(
+const word of line.words
+){
+
+if(!current.length){
+
+current.push(word);
+
+continue;
+
+}
+
+
+const previous =
+current[
+current.length - 1
+];
+
+
+const gap =
+word.bbox.x0 -
+previous.bbox.x1;
+
+
+if(gap > 25){
+
+cells.push(
+current
+);
+
+current = [
+word
+];
+
+}else{
+
+current.push(
+word
+);
+
+}
+
+}
+
+
+if(current.length){
+
+cells.push(
+current
+);
+
+}
+
+
+if(
+cells.length >= 2
+){
+
+rows.push({
+
+y:
+line.y,
+
+cells:
+
+cells.map(
+cell =>
+normalizeUnicode(
+joinOCRWords(cell)
+)
+)
+
+});
+
+}
+
+}
+
+
+if(
+rows.length < 2
+){
+
+return [];
+
+}
+
+
+const widths =
+rows.map(
+row =>
+row.cells.length
+);
+
+
+const max =
+Math.max(
+...widths
+);
+
+
+const min =
+Math.min(
+...widths
+);
+
+
+if(
+max - min > 2
+){
+
+return [];
+
+}
+
+
+return [
+
+{
+
+rows:
+rows.map(
+row =>
+row.cells
+)
+
+}
+
+];
+
+}
+
+
+/* =====================================================
+   BUILD DOCX
+===================================================== */
+
+async function buildDOCX(){
+
+const {
+
+Document,
+
+Packer,
+
+Paragraph,
+
+TextRun,
+
+Table,
+
+TableRow,
+
+TableCell,
+
+WidthType,
+
+AlignmentType
+
+} = window.docx;
+
+
+const font =
+document.getElementById(
+"font"
+).value;
+
+
+const fontSize =
+Number(
+document.getElementById(
+"fontSize"
+).value
+) * 2;
+
+
+const children = [];
+
+
+for(
+let pageIndex=0;
+pageIndex<pages.length;
+pageIndex++
+){
+
+const page =
+pages[pageIndex];
+
+
+/* ================= TABLE ================= */
+
+if(
+page.tables.length
+){
+
+for(
+const table
+of page.tables
+){
+
+const rows =
+table.rows.map(
+function(row){
+
+return new TableRow({
+
+children:
+
+row.map(
+function(cell){
+
+return new TableCell({
+
+children:[
+
+new Paragraph({
+
+children:[
+
+new TextRun({
+
+text:
+cleanText(cell),
+
+font:
+font,
+
+size:
+fontSize
+
+})
+
+]
+
+})
+
+]
+
+});
+
+}
+)
+
+});
+
+}
+);
+
+
+children.push(
+
+new Table({
+
+width:{
+
+size:100,
+
+type:
+WidthType.PERCENTAGE
+
+},
+
+rows:
+rows
+
+})
+
+);
+
+
+children.push(
+new Paragraph("")
+);
+
+}
+
+}
+
+
+/* ================= PARAGRAPH ================= */
+
+for(
+const paragraph
+of page.paragraphs
+){
+
+const text =
+cleanText(
+paragraph.text
+);
+
+
+if(!text){
+
+continue;
+
+}
+
+
+children.push(
+
+new Paragraph({
+
+spacing:{
+
+after:160,
+
+line:280
+
+},
+
+alignment:
+AlignmentType.LEFT,
+
+children:[
+
+new TextRun({
+
+text:
+text,
+
+font:
+font,
+
+size:
+fontSize
+
+})
+
+]
+
+})
+
+);
+
+}
+
+
+/* ================= PAGE BREAK ================= */
+
+if(
+pageIndex <
+pages.length - 1
+){
+
+children.push(
+
+new Paragraph({
+
+pageBreakBefore:
+true,
+
+children:[]
+
+})
+
+);
+
+}
+
+}
+
+
+/* ================= DOCUMENT ================= */
+
+const doc =
+new Document({
+
+creator:
+"Smart OCR Converter",
+
+title:
+"Converted OCR Document",
+
+description:
+"PDF/JPEG OCR to DOCX",
+
+sections:[{
+
+properties:{
+
+page:{
+
+margin:{
+
+top:900,
+
+right:900,
+
+bottom:900,
+
+left:900
+
+}
+
+}
+
+},
+
+children:
+children
+
+}]
+
+});
+
+
+return await
+Packer.toBlob(doc);
+
+}
+
+
+/* =====================================================
+   PREVIEW
+===================================================== */
+
+function renderPreview(){
+
+const output = [];
+
+
+for(
+const page
+of pages
+){
+
+output.push(
+
+`===== ${page.fileName} / หน้า ${page.pageNumber} =====`
+
+);
+
+
+for(
+const paragraph
+of page.paragraphs
+){
+
+output.push(
+paragraph.text
+);
+
+}
+
+
+if(
+page.tables.length
+){
+
+output.push(
+"\n[TABLE]"
+);
+
+
+for(
+const table
+of page.tables
+){
+
+for(
+const row
+of table.rows
+){
+
+output.push(
+row.join(" | ")
+);
+
+}
+
+}
+
+}
+
+
+output.push("");
+
+}
+
+
+preview.textContent =
+output.join("\n");
+
+}
+
+
+/* =====================================================
+   DOWNLOAD
+===================================================== */
+
+downloadBtn.addEventListener(
+"click",
+downloadDOCX
+);
+
+
+function downloadDOCX(){
+
+if(!outputBlob){
+
+return;
+
+}
+
+
+const firstFile =
+files[0];
+
+
+let filename =
+"converted-document.docx";
+
+
+if(firstFile){
+
+filename =
+
+firstFile.name
+.replace(
+/\.[^/.]+$/,
+""
+)
+
++
+
+".docx";
+
+}
+
+
+const url =
+URL.createObjectURL(
+outputBlob
+);
+
+
+const a =
+document.createElement(
+"a"
+);
+
+
+a.href =
+url;
+
+
+a.download =
+filename;
+
+
+document.body.appendChild(a);
+
+
+a.click();
+
+
+a.remove();
+
+
+setTimeout(
+function(){
+
+URL.revokeObjectURL(
+url
+);
+
+},
+1000
+);
+
+}
+
+
+/* =====================================================
+   LOAD IMAGE
+===================================================== */
+
+function loadImage(file){
+
+return new Promise(
+function(resolve,reject){
+
+const image =
+new Image();
+
+
+const url =
+URL.createObjectURL(
+file
+);
+
+
+image.onload =
+function(){
+
+URL.revokeObjectURL(
+url
+);
+
+resolve(image);
+
+};
+
+
+image.onerror =
+function(error){
+
+URL.revokeObjectURL(
+url
+);
+
+reject(error);
+
+};
+
+
+image.src =
+url;
+
+}
+);
+
+}
+
+
+/* =====================================================
+   NORMALIZE
+===================================================== */
+
+function normalizeUnicode(text){
+
+return String(
+text || ""
+)
+.normalize("NFC")
+.replace(
+/\u0000/g,
+""
+);
+
+}
+
+
+/* =====================================================
+   CLEAN TEXT
+===================================================== */
+
+function cleanText(text){
+
+return normalizeUnicode(
+text
+)
+.replace(
+/[ \t]+/g,
+" "
+)
+.trim();
+
+}
+
+
+/* =====================================================
+   FORMAT BYTES
+===================================================== */
+
+function formatBytes(bytes){
+
+if(!bytes){
+
+return "0 B";
+
+}
+
+
+const units = [
+
+"B",
+"KB",
+"MB",
+"GB"
+
+];
+
+
+const index =
+Math.min(
+
+Math.floor(
+Math.log(bytes) /
+Math.log(1024)
+),
+
+units.length - 1
+
+);
+
+
+return (
+
+bytes /
+Math.pow(
+1024,
+index
+)
+
+)
+.toFixed(2)
+
++
+
+" "
+
++
+
+units[index];
+
+}
+
+
+/* =====================================================
+   PROGRESS
+===================================================== */
+
+function setProgress(value){
+
+value =
+Math.max(
+0,
+Math.min(
+100,
+value
+)
+);
+
+
+progressBar.style.width =
+value + "%";
+
+
+progressText.textContent =
+Math.round(value) + "%";
+
+}
+
+
+/* =====================================================
+   STATUS
+===================================================== */
+
+function setStatus(message){
+
+statusBox.textContent =
+message;
+
+}
+
+</script>
+
+</body>
+</html>
